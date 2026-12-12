@@ -1,44 +1,34 @@
 package com.example.hello_kotlin.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.hello_kotlin.ui.components.*
 import com.example.hello_kotlin.ui.theme.*
 import com.example.hello_kotlin.viewmodel.AutoTagViewModel
 import com.example.hello_kotlin.viewmodel.TagViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AutoTagRulesScreen(
-    autoTagViewModel: AutoTagViewModel,
-    tagViewModel: TagViewModel
-) {
+fun AutoTagRulesScreen(autoTagViewModel: AutoTagViewModel, tagViewModel: TagViewModel) {
     val rules by autoTagViewModel.rules.collectAsState()
     val allTags by tagViewModel.allTags.collectAsState()
 
@@ -80,383 +70,156 @@ fun AutoTagRulesScreen(
     var ruleKeyword by remember { mutableStateOf("") }
     var selectedTagId by remember { mutableStateOf<Long?>(null) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(StitchBackground)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
+    Column(Modifier.fillMaxSize().background(StitchBackground).imePadding()) {
+        PageHeader("Rules") {
+            TextButton(onClick = { showSettingsBottomSheet = true }) {
+                Icon(Icons.Default.Settings, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Import & ignore")
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Top Header - Display Tab Name Only
-            Text(
-                text = "Rules",
-                color = StitchPrimary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                // 1. Feature Info Card (Smart Auto-Tagging Header Banner)
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = StitchPrimary),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(
-                                text = "Smart Auto-Tagging",
-                                color = Color.White,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Organize your finances automatically. Create rules that map specific keywords in your transaction descriptions to custom tags and spending categories.",
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp
-                            )
-                            Button(
-                                onClick = { showSettingsBottomSheet = true },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = StitchSurfaceContainerLowest,
-                                    contentColor = StitchPrimary
-                                ),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                                shape = RoundedCornerShape(99.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Settings,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Import & Ignore Settings",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 2. Create New Rule Form Card
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = StitchSurfaceContainerLowest),
-                        border = BorderStroke(1.dp, StitchSurfaceContainerLow)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = "Create New Rule",
-                                color = StitchOnSurface,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            // Keyword input field
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Keyword or Sender Name",
-                                    color = StitchOutline,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                OutlinedTextField(
-                                    value = ruleKeyword,
-                                    onValueChange = { ruleKeyword = it },
-                                    placeholder = { Text("e.g. Netflix, Zomato, Rent") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Search,
-                                            contentDescription = null,
-                                            tint = StitchOutline
-                                        )
-                                    },
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = StitchPrimary,
-                                        unfocusedBorderColor = StitchOutlineVariant,
-                                        cursorColor = StitchPrimary
-                                    ),
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                            }
-
-                            // Dynamic checkable category grid
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Map to Category",
-                                    color = StitchOutline,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-
-                                if (allTags.isEmpty()) {
-                                    Text(
-                                        text = "No tags available. Create a tag first under the Tags tab.",
-                                        color = StitchError,
-                                        fontSize = 12.sp
-                                    )
-                                } else {
-                                    val chunkedTags = allTags.chunked(2)
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        chunkedTags.forEach { row ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                row.forEach { tag ->
-                                                    val isSelected = selectedTagId == tag.id
-                                                    val tagColor = try {
-                                                        Color(android.graphics.Color.parseColor(tag.colorHex))
-                                                    } catch (e: Exception) {
-                                                        StitchPrimary
-                                                    }
-                                                    Card(
-                                                        modifier = Modifier
-                                                            .weight(1f)
-                                                            .clickable { selectedTagId = tag.id },
-                                                        shape = RoundedCornerShape(12.dp),
-                                                        colors = CardDefaults.cardColors(
-                                                            containerColor = if (isSelected) StitchPrimary.copy(alpha = 0.08f) else StitchSurfaceContainerLow
-                                                        ),
-                                                        border = BorderStroke(
-                                                            width = 1.dp,
-                                                            color = if (isSelected) StitchPrimary else Color.Transparent
-                                                        )
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .size(8.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(tagColor)
-                                                            )
-                                                            Text(
-                                                                text = tag.name,
-                                                                color = if (isSelected) StitchPrimary else StitchOnSurface,
-                                                                fontSize = 13.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                if (row.size < 2) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Add Automation Rule button
-                            Button(
-                                onClick = {
-                                    if (ruleKeyword.isNotBlank() && selectedTagId != null) {
-                                        autoTagViewModel.addRule(ruleKeyword, selectedTagId!!)
-                                        ruleKeyword = ""
-                                        selectedTagId = null
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = StitchPrimary,
-                                    contentColor = Color.White
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                enabled = ruleKeyword.isNotBlank() && selectedTagId != null
-                            ) {
-                                Text(
-                                    text = "Add Automation Rule",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 3. Active Rules List
-                item {
+            item {
+                LedgerPanel {
+                    SectionTitle("New auto-tag rule")
                     Text(
-                        text = "Active Rules",
-                        color = StitchOnSurface,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 8.dp)
+                        "Apply a tag to matching transactions, including past payments.",
+                        color = StitchOnSurfaceVariant,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                    OutlinedTextField(
+                        value = ruleKeyword,
+                        onValueChange = { ruleKeyword = it },
+                        label = { Text("Keyword or sender name") },
+                        placeholder = { Text("e.g. Zomato") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = { Icon(Icons.Default.Search, null, tint = StitchOutline) },
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    Text("Apply tag", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    if (allTags.isEmpty()) {
+                        Text(
+                            "Create a tag in Tags first.",
+                            color = StitchOnSurfaceVariant,
+                            fontSize = 14.sp,
+                        )
+                    } else {
+                        ChoiceRows(8.dp) {
+                            allTags.forEach { tag ->
+                                val selected = selectedTagId == tag.id
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { selectedTagId = tag.id },
+                                    label = { Text(tag.name, fontSize = 13.sp) },
+                                    leadingIcon = {
+                                        if (selected)
+                                            Icon(Icons.Default.Check, null, Modifier.size(16.dp))
+                                        else
+                                            Box(
+                                                Modifier.size(10.dp)
+                                                    .background(tagTint(tag.colorHex), CircleShape)
+                                            )
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors =
+                                        FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = StitchPrimaryContainer,
+                                            selectedLabelColor = StitchOnPrimaryContainer,
+                                            selectedLeadingIconColor = StitchOnPrimaryContainer,
+                                        ),
+                                    border =
+                                        BorderStroke(
+                                            1.dp,
+                                            if (selected) StitchPrimary else StitchOutlineVariant,
+                                        ),
+                                )
+                            }
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            selectedTagId?.let { id ->
+                                if (ruleKeyword.isNotBlank()) {
+                                    autoTagViewModel.addRule(ruleKeyword, id)
+                                    ruleKeyword = ""
+                                    selectedTagId = null
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        enabled = ruleKeyword.isNotBlank() && allTags.any { it.id == selectedTagId },
+                    ) {
+                        Icon(Icons.Default.Add, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Add rule", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            item {
+                Spacer(Modifier.height(10.dp))
+                SectionTitle("Active rules", rules.size.toString())
+            }
+            if (rules.isEmpty()) {
+                item {
+                    EmptyPanel(
+                        Icons.AutoMirrored.Outlined.Rule,
+                        "No active rules",
+                        "For example, match “Zomato” to tag food orders automatically.",
                     )
                 }
-
-                if (rules.isEmpty()) {
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = StitchSurfaceContainerLowest),
-                            border = BorderStroke(1.dp, StitchSurfaceContainerLow)
+            }
+            itemsIndexed(rules, key = { _, rule -> rule.id }) { _, rule ->
+                val tint = tagTint(rule.tagColor)
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    color = StitchSurfaceContainerLowest,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, StitchOutlineVariant),
+                ) {
+                    Row(
+                        Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            Modifier.size(42.dp)
+                                .background(tint.copy(alpha = .16f), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(40.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(text = "🤖", fontSize = 36.sp)
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = "No active auto-tag rules",
-                                        color = StitchOnSurfaceVariant,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                            }
+                            Text(rule.tagEmoji ?: "🏷️", fontSize = 19.sp)
                         }
-                    }
-                } else {
-                    itemsIndexed(rules, key = { index, rule -> "${rule.id}_$index" }) { index, rule ->
-                        val tagColor = remember(rule.tagColor) {
-                            try {
-                                Color(android.graphics.Color.parseColor(rule.tagColor))
-                            } catch (e: Exception) {
-                                StitchPrimary
-                            }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                rule.accountKeyword,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "Tag as ${rule.tagName}",
+                                color = StitchOnSurfaceVariant,
+                                fontSize = 13.sp,
+                            )
                         }
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = StitchSurfaceContainerLowest),
-                            border = BorderStroke(1.dp, StitchSurfaceContainerLow)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    // Rule icon box
-                                    Box(
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(StitchPrimary.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(text = "⚙️", fontSize = 20.sp)
-                                    }
-
-                                    Column {
-                                        Text(
-                                            text = "\"${rule.accountKeyword}\"",
-                                            color = StitchOnSurface,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.padding(top = 2.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(6.dp)
-                                                    .clip(CircleShape)
-                                                    .background(tagColor)
-                                            )
-                                            Text(
-                                                text = rule.tagName,
-                                                color = StitchOnSurfaceVariant,
-                                                fontSize = 12.sp
-                                            )
-                                            Text(
-                                                text = "•",
-                                                color = StitchOutlineVariant,
-                                                fontSize = 12.sp
-                                            )
-                                            Text(
-                                                text = "Auto-tags",
-                                                color = StitchOnSurfaceVariant,
-                                                fontSize = 12.sp
-                                            )
-                                        }
-                                    }
-                                }
-
-                                IconButton(onClick = { autoTagViewModel.deleteRule(rule.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete rule",
-                                        tint = StitchError
-                                    )
-                                }
-                            }
+                        IconButton(onClick = { autoTagViewModel.deleteRule(rule.id) }) {
+                            Icon(
+                                Icons.Default.Delete,
+                                "Delete rule for ${rule.accountKeyword}",
+                                tint = StitchError,
+                            )
                         }
                     }
                 }
-
-                item { Spacer(modifier = Modifier.height(32.dp)) }
             }
         }
     }
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    if (showSettingsBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSettingsBottomSheet = false },
-            containerColor = StitchSurfaceContainerLowest,
-            dragHandle = { BottomSheetDefaults.DragHandle() }
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            ) {
-                com.example.hello_kotlin.ui.components.PassbookSettingsContent(
-                    autoTagViewModel = autoTagViewModel,
-                    onImportComplete = { showSettingsBottomSheet = false }
-                )
-            }
-        }
-    }
+    if (showSettingsBottomSheet)
+        StatementSheet(autoTagViewModel) { showSettingsBottomSheet = false }
 }

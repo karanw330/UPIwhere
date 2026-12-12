@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -159,9 +158,9 @@ fun PassbookSettingsContent(
     ) {
         // Section Title: Passbook Statement PDF Import
         Text(
-            text = "Google Pay PDF Statement Import",
+            text = "Google Pay statements",
             color = StitchOnSurface,
-            fontSize = 18.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -187,7 +186,7 @@ fun PassbookSettingsContent(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Current Database Info",
+                        text = "Import a PDF",
                         color = StitchOnSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
@@ -200,7 +199,8 @@ fun PassbookSettingsContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Last recorded transaction date:",
+                        text = "Latest transaction",
+                        modifier = Modifier.weight(1f),
                         color = StitchOnSurfaceVariant,
                         fontSize = 12.sp
                     )
@@ -218,7 +218,7 @@ fun PassbookSettingsContent(
                     onClick = { filePickerLauncher.launch("application/pdf") },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = StitchPrimary,
-                        contentColor = Color.White
+                        contentColor = StitchOnPrimary
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -230,7 +230,7 @@ fun PassbookSettingsContent(
                     ) {
                         if (isParsing) {
                             CircularProgressIndicator(
-                                color = Color.White,
+                                color = StitchOnPrimary,
                                 modifier = Modifier.size(16.dp),
                                 strokeWidth = 2.dp
                             )
@@ -242,7 +242,7 @@ fun PassbookSettingsContent(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (lastSelectedFileName.isEmpty()) "Select Google Pay PDF" else "Change Statement PDF",
+                                text = if (lastSelectedFileName.isEmpty()) "Choose Google Pay PDF" else "Choose another PDF",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -254,7 +254,7 @@ fun PassbookSettingsContent(
                     Text(
                         text = "Selected file: $lastSelectedFileName",
                         color = StitchOnSurfaceVariant,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -270,7 +270,7 @@ fun PassbookSettingsContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Statement Preview (${parsedPreviewList.size} found)",
+                    text = "Statement preview (${parsedPreviewList.size} found)",
                     color = StitchOnSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
@@ -292,7 +292,7 @@ fun PassbookSettingsContent(
                             Text(text = "⚠️", fontSize = 18.sp)
                             Column {
                                 Text(
-                                    text = "Data Gap Detected (${gapInfo.second} Days)",
+                                    text = "Possible gap (${gapInfo.second} days)",
                                     color = StitchOnSurface,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -301,7 +301,7 @@ fun PassbookSettingsContent(
                                 Text(
                                     text = "Your last transaction was on $latestDateStr, but the oldest statement entry starts on ${gapInfo.third?.format(formatter)}. You are missing transactions in between.",
                                     color = StitchOnSurfaceVariant,
-                                    fontSize = 11.sp,
+                                    fontSize = 13.sp,
                                     lineHeight = 15.sp
                                 )
                             }
@@ -321,7 +321,7 @@ fun PassbookSettingsContent(
                         },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text("Select All", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StitchPrimary)
+                        Text("Select All", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = StitchPrimary)
                     }
                     TextButton(
                         onClick = {
@@ -329,7 +329,7 @@ fun PassbookSettingsContent(
                         },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text("Deselect All", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = StitchOutline)
+                        Text("Deselect All", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = StitchOutline)
                     }
                 }
 
@@ -413,8 +413,8 @@ fun PassbookSettingsContent(
                                     ) {
                                         Text(
                                             text = localDate.format(formatter),
-                                            color = StitchOnSurfaceVariant.copy(alpha = 0.7f),
-                                            fontSize = 11.sp
+                                            color = StitchOnSurfaceVariant,
+                                            fontSize = 13.sp
                                         )
                                         if (preview.isDuplicate) {
                                             Text(
@@ -454,7 +454,7 @@ fun PassbookSettingsContent(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = StitchPrimary,
-                        contentColor = Color.White
+                        contentColor = StitchOnPrimary
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -475,9 +475,9 @@ fun PassbookSettingsContent(
 
         // Section Title: Passbook Monthly Upload Alerts
         Text(
-            text = "Monthly Reminder Settings",
+            text = "Monthly reminder",
             color = StitchOnSurface,
-            fontSize = 18.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -499,7 +499,7 @@ fun PassbookSettingsContent(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Enable Monthly Reminder Alerts",
+                            text = "Remind me to import",
                             color = StitchOnSurface,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -507,14 +507,14 @@ fun PassbookSettingsContent(
                         Text(
                             text = "Sends a notification to upload your statement every month.",
                             color = StitchOnSurfaceVariant,
-                            fontSize = 11.sp
+                            fontSize = 13.sp
                         )
                     }
                     Switch(
                         checked = editReminderEnabled,
                         onCheckedChange = { editReminderEnabled = it },
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
+                            checkedThumbColor = StitchOnPrimary,
                             checkedTrackColor = StitchPrimary,
                             uncheckedThumbColor = StitchOutline,
                             uncheckedTrackColor = StitchSurfaceContainerLow
@@ -528,9 +528,9 @@ fun PassbookSettingsContent(
                     // Day Selector Card (Neo-brutalist buttons)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Reminder Day of Month",
+                            text = "Day of month",
                             color = StitchOutline,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Row(
@@ -579,9 +579,9 @@ fun PassbookSettingsContent(
                     // Time Selector Card (Neo-brutalist Hour & Minute increment/decrements)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Reminder Time of Day",
+                            text = "Time (24-hour clock)",
                             color = StitchOutline,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Row(
@@ -609,7 +609,7 @@ fun PassbookSettingsContent(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = String.format("%02d:00", editReminderHour),
+                                        text = String.format("%02d", editReminderHour),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = StitchOnSurface
@@ -645,7 +645,7 @@ fun PassbookSettingsContent(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = String.format("%02d min", editReminderMinute),
+                                        text = String.format("%02d", editReminderMinute),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = StitchOnSurface
@@ -681,14 +681,14 @@ fun PassbookSettingsContent(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = StitchPrimary,
-                        contentColor = Color.White
+                        contentColor = StitchOnPrimary
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = settingsChanged
                 ) {
                     Text(
-                        text = "Save Reminder Schedule",
+                        text = "Save reminder",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -700,9 +700,9 @@ fun PassbookSettingsContent(
 
         // Section Title: Ignored Vendors Settings
         Text(
-            text = "Ignored Vendors Settings",
+            text = "Ignored vendors",
             color = StitchOnSurface,
-            fontSize = 18.sp,
+            fontSize = 21.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -717,15 +717,15 @@ fun PassbookSettingsContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Ignore Payments to Vendors",
+                    text = "Skip payments to these vendors",
                     color = StitchOnSurface,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Transactions to these vendors will be ignored and not imported. Enter vendor names separated by commas.",
+                    text = "Separate vendor names with commas.",
                     color = StitchOnSurfaceVariant,
-                    fontSize = 11.sp
+                    fontSize = 13.sp
                 )
                 
                 var newIgnoreVendor by remember { mutableStateOf("") }
@@ -783,7 +783,7 @@ fun PassbookSettingsContent(
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = StitchPrimary,
-                            contentColor = Color.White
+                            contentColor = StitchOnPrimary
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -800,9 +800,9 @@ fun PassbookSettingsContent(
 
                 if (currentIgnores.isNotEmpty()) {
                     Text(
-                        text = "Currently Ignored Vendors:",
+                        text = "Current list",
                         color = StitchOnSurface,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -833,7 +833,7 @@ fun PassbookSettingsContent(
                                         Text(
                                             text = vendor,
                                             color = StitchOnSurface,
-                                            fontSize = 11.sp,
+                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.Medium,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,

@@ -1,38 +1,29 @@
 package com.example.hello_kotlin.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hello_kotlin.data.db.dao.TransactionWithTag
-import com.example.hello_kotlin.ui.components.TransactionDetailsDialog
+import com.example.hello_kotlin.ui.components.*
 import com.example.hello_kotlin.ui.theme.*
 import com.example.hello_kotlin.viewmodel.DashboardViewModel
 import com.example.hello_kotlin.viewmodel.TagViewModel
@@ -41,28 +32,20 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionsScreen(
     dashboardViewModel: DashboardViewModel,
     transactionViewModel: TransactionViewModel,
-    tagViewModel: TagViewModel
+    tagViewModel: TagViewModel,
 ) {
     val selectedMonth by dashboardViewModel.selectedMonth.collectAsState()
     val allTransactions by dashboardViewModel.recentTransactions.collectAsState()
     val allTags by tagViewModel.allTags.collectAsState()
     val untaggedCount by dashboardViewModel.untaggedCount.collectAsState()
 
-    val monthFormatter = remember { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()) }
-    val formattedMonth = remember(selectedMonth) { selectedMonth.format(monthFormatter) }
-
-    var dropdownExpanded by remember { mutableStateOf(false) }
-    val availableMonths = remember {
-        val current = java.time.YearMonth.now()
-        (0..11).map { current.minusMonths(it.toLong()) }
-    }
-
-    var selectedFilter by remember { mutableStateOf<String?>(null) } // null = All, "untagged", or tag name
+    var selectedFilter by remember {
+        mutableStateOf<String?>(null)
+    } // null = All, "untagged", or tag name
     var currentSort by remember { mutableStateOf("recent") } // "recent", "lowest", "highest"
     var showTagDialog by remember { mutableStateOf<TransactionWithTag?>(null) }
     val activePeriod by dashboardViewModel.activePeriod.collectAsState()
@@ -71,484 +54,211 @@ fun TransactionsScreen(
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale("en", "IN")) }
     val dateFormat = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
 
-    val filteredTransactions = when (selectedFilter) {
-        null -> allTransactions
-        "untagged" -> allTransactions.filter { !it.isTagged }
-        else -> allTransactions.filter { it.tagName == selectedFilter }
-    }
-
-    val sortedTransactions = remember(filteredTransactions, currentSort) {
-        when (currentSort) {
-            "lowest" -> filteredTransactions.sortedBy { it.amount }
-            "highest" -> filteredTransactions.sortedByDescending { it.amount }
-            else -> filteredTransactions.sortedByDescending { it.timestamp }
+    val filteredTransactions =
+        when (selectedFilter) {
+            null -> allTransactions
+            "untagged" -> allTransactions.filter { !it.isTagged }
+            else -> allTransactions.filter { it.tagName == selectedFilter }
         }
-    }
+
+    val sortedTransactions =
+        remember(filteredTransactions, currentSort) {
+            when (currentSort) {
+                "lowest" -> filteredTransactions.sortedBy { it.amount }
+                "highest" -> filteredTransactions.sortedByDescending { it.amount }
+                else -> filteredTransactions.sortedByDescending { it.timestamp }
+            }
+        }
 
     // Group transactions logically by relative date (TODAY, YESTERDAY, etc.) or sort header
-    val groupedTransactions = remember(sortedTransactions, currentSort) {
-        if (currentSort != "recent") {
-            val title = when (currentSort) {
-                "lowest" -> "LOWEST AMOUNT FIRST"
-                "highest" -> "HIGHEST AMOUNT FIRST"
-                else -> "SORTED"
-            }
-            linkedMapOf(title to sortedTransactions)
-        } else {
-            val today = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            val yesterday = today - 24 * 60 * 60 * 1000
-
-            sortedTransactions.groupBy { tx ->
-                when {
-                    tx.timestamp >= today -> "TODAY"
-                    tx.timestamp >= yesterday -> "YESTERDAY"
-                    else -> SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(tx.timestamp)).uppercase()
-                }
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(StitchBackground)
-    ) {
-        // Top Header - Display Tab Name and Sort Dropdown
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "History",
-                color = StitchPrimary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            var sortMenuExpanded by remember { mutableStateOf(false) }
-            Box {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(StitchSurfaceContainer)
-                        .clickable { sortMenuExpanded = true }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Sort:",
-                        color = StitchOnSurfaceVariant,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = when (currentSort) {
-                            "lowest" -> "Lowest"
-                            "highest" -> "Highest"
-                            else -> "Recent"
-                        },
-                        color = StitchPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "▼",
-                        color = StitchOutline,
-                        fontSize = 9.sp
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = sortMenuExpanded,
-                    onDismissRequest = { sortMenuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Recent (Default)") },
-                        onClick = {
-                            currentSort = "recent"
-                            sortMenuExpanded = false
+    val groupedTransactions =
+        remember(sortedTransactions, currentSort) {
+            if (currentSort != "recent") {
+                val title =
+                    when (currentSort) {
+                        "lowest" -> "LOWEST AMOUNT FIRST"
+                        "highest" -> "HIGHEST AMOUNT FIRST"
+                        else -> "SORTED"
+                    }
+                linkedMapOf(title to sortedTransactions)
+            } else {
+                val today =
+                    Calendar.getInstance()
+                        .apply {
+                            set(Calendar.HOUR_OF_DAY, 0)
+                            set(Calendar.MINUTE, 0)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Lowest Amount") },
-                        onClick = {
-                            currentSort = "lowest"
-                            sortMenuExpanded = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Highest Amount") },
-                        onClick = {
-                            currentSort = "highest"
-                            sortMenuExpanded = false
-                        }
-                    )
+                        .timeInMillis
+                val yesterday = today - 24 * 60 * 60 * 1000
+
+                sortedTransactions.groupBy { tx ->
+                    when {
+                        tx.timestamp >= today -> "TODAY"
+                        tx.timestamp >= yesterday -> "YESTERDAY"
+                        else ->
+                            SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+                                .format(Date(tx.timestamp))
+                                .uppercase()
+                    }
                 }
             }
         }
 
+    val sortOptions =
+        listOf("recent" to "Recent", "lowest" to "Lowest amount", "highest" to "Highest amount")
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    val untagged = allTransactions.count { !it.isTagged }
+    val usedTags =
+        remember(allTransactions) {
+            allTransactions
+                .mapNotNull { it.tagName }
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .sortedByDescending { it.value }
+                .map { it.key }
+        }
+
+    Column(Modifier.fillMaxSize().background(StitchBackground)) {
+        PageHeader("History") { MonthMenu(selectedMonth, dashboardViewModel::selectMonth) }
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            // Month Selector & Period Toggles
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(StitchSurfaceContainer)
-                                .clickable { dropdownExpanded = true }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = formattedMonth,
-                                color = StitchOnSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "▼",
-                                color = StitchOutline,
-                                fontSize = 10.sp
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = dropdownExpanded,
-                            onDismissRequest = { dropdownExpanded = false }
-                        ) {
-                            availableMonths.forEach { month ->
-                                val monthLabel = month.format(monthFormatter)
-                                DropdownMenuItem(
-                                    text = { Text(text = monthLabel) },
-                                    onClick = {
-                                        dropdownExpanded = false
-                                        dashboardViewModel.selectMonth(month)
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(StitchSurfaceContainerLow)
-                            .padding(2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        listOf("Week", "Month", "Year").forEach { period ->
-                            val isSelected = activePeriod == period
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isSelected) StitchPrimary else Color.Transparent)
-                                    .clickable { dashboardViewModel.selectPeriod(period) }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = period,
-                                    color = if (isSelected) Color.White else StitchOnSurfaceVariant,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Untagged warning box
+            item { PeriodTabs(activePeriod, dashboardViewModel::selectPeriod) }
             if (untaggedCount > 0 && !warningDismissed) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = StitchErrorContainer),
-                        border = BorderStroke(1.dp, StitchError.copy(alpha = 0.15f))
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .background(StitchSecondaryContainer, RoundedCornerShape(14.dp))
+                            .padding(start = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = "⚠️",
-                                    fontSize = 14.sp
-                                )
-                                Text(
-                                    text = "You have $untaggedCount untagged expense${if (untaggedCount > 1) "s" else ""}.",
-                                    color = StitchError,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                            IconButton(
-                                onClick = { warningDismissed = true },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Text(
-                                    text = "✕",
-                                    color = StitchError,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                        Text(
+                            "$untaggedCount untagged expense${if (untaggedCount == 1) "" else "s"} across all dates",
+                            Modifier.weight(1f),
+                            color = StitchOnSecondaryContainer,
+                            fontSize = 13.sp,
+                        )
+                        IconButton(onClick = { warningDismissed = true }) {
+                            Icon(
+                                Icons.Default.Close,
+                                "Dismiss",
+                                Modifier.size(18.dp),
+                                tint = StitchOnSecondaryContainer,
+                            )
                         }
                     }
                 }
             }
-
-
-
-            // Categories Filter Chips Scrollable Row
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    Modifier.fillMaxWidth()
+                        .padding(top = 8.dp)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // All Chip
-                    FilterChip(
-                        selected = selectedFilter == null,
-                        onClick = { selectedFilter = null },
-                        label = {
-                            Text(
-                                text = "All",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = StitchPrimary,
-                            selectedLabelColor = Color.White,
-                            containerColor = StitchSurfaceContainerLowest,
-                            labelColor = StitchOnSurfaceVariant
-                        )
-                    )
-
-                    // Untagged Chip
-                    val untaggedCount = allTransactions.count { !it.isTagged }
-                    if (untaggedCount > 0) {
-                        FilterChip(
-                            selected = selectedFilter == "untagged",
-                            onClick = { selectedFilter = if (selectedFilter == "untagged") null else "untagged" },
-                            label = {
-                                Text(
-                                    text = "Untagged ($untaggedCount)",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = StitchError,
-                                selectedLabelColor = Color.White,
-                                containerColor = StitchSurfaceContainerLowest,
-                                labelColor = StitchError
-                            )
-                        )
+                    HistoryChip("All", selectedFilter == null) { selectedFilter = null }
+                    if (untagged > 0) {
+                        HistoryChip("Untagged ($untagged)", selectedFilter == "untagged") {
+                            selectedFilter = if (selectedFilter == "untagged") null else "untagged"
+                        }
                     }
-
-                    // Mapped Category Chips
-                    val usedTags = allTransactions
-                        .filter { it.tagName != null }
-                        .groupBy { it.tagName }
-                        .toList()
-                        .sortedByDescending { it.second.size }
-
-                    usedTags.forEach { (tagName, txns) ->
-                        FilterChip(
-                            selected = selectedFilter == tagName,
-                            onClick = { selectedFilter = if (selectedFilter == tagName) null else tagName },
-                            label = {
-                                Text(
-                                    text = tagName ?: "",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = StitchPrimary,
-                                selectedLabelColor = Color.White,
-                                containerColor = StitchSurfaceContainerLowest,
-                                labelColor = StitchOnSurfaceVariant
-                            )
-                        )
+                    usedTags.forEach { name ->
+                        HistoryChip(name, selectedFilter == name) {
+                            selectedFilter = if (selectedFilter == name) null else name
+                        }
                     }
                 }
             }
-
-            // Operations Header
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Operations",
-                        color = StitchOnSurface,
+                        "${sortedTransactions.size} expense${if (sortedTransactions.size == 1) "" else "s"}",
+                        Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = "View All",
-                        color = StitchPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable { /* Toggle full list view */ }
-                    )
-                }
-            }
-
-            // Grouped Transactions list
-            if (groupedTransactions.isEmpty()) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = StitchSurfaceContainerLowest),
-                        border = BorderStroke(1.dp, StitchSurfaceContainerLow)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                            contentAlignment = Alignment.Center
+                    Box {
+                        TextButton(onClick = { sortMenuExpanded = true }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Sort,
+                                "Sort transactions",
+                                Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(sortOptions.first { it.first == currentSort }.second)
+                        }
+                        DropdownMenu(
+                            expanded = sortMenuExpanded,
+                            onDismissRequest = { sortMenuExpanded = false },
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(text = "📭", fontSize = 32.sp)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "No transactions found",
-                                    color = StitchOnSurfaceVariant,
-                                    fontSize = 13.sp
+                            sortOptions.forEach { (key, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    onClick = {
+                                        currentSort = key
+                                        sortMenuExpanded = false
+                                    },
                                 )
                             }
                         }
+                    }
+                }
+            }
+            if (sortedTransactions.isEmpty()) {
+                item {
+                    EmptyPanel(
+                        Icons.AutoMirrored.Outlined.ReceiptLong,
+                        "No matching expenses",
+                        if (selectedFilter == null)
+                            "Try another date or import a statement from Home."
+                        else "Try another tag or date.",
+                    ) {
+                        if (selectedFilter != null)
+                            TextButton(onClick = { selectedFilter = null }) {
+                                Text("Show all tags")
+                            }
                     }
                 }
             } else {
                 groupedTransactions.forEach { (dateHeader, txns) ->
                     item {
                         Text(
-                            text = dateHeader,
-                            color = StitchOutline,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 8.dp)
+                            dateHeader,
+                            Modifier.padding(top = 10.dp, bottom = 8.dp),
+                            color = StitchOnSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            letterSpacing = 1.sp,
                         )
                     }
-                    itemsIndexed(txns, key = { index, tx -> "${tx.id}_${dateHeader}_$index" }) { index, tx ->
-                        val isDebit = tx.type == "DEBIT"
-                        val tagColor = try {
-                            Color(android.graphics.Color.parseColor(tx.tagColor ?: "#4648d4"))
-                        } catch (e: Exception) {
-                            StitchPrimary
-                        }
-
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showTagDialog = tx },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = StitchSurfaceContainerLowest),
-                            border = BorderStroke(1.dp, StitchSurfaceContainerLow),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    itemsIndexed(txns, key = { _, tx -> tx.id }) { index, tx ->
+                        val first = if (index == 0) 18.dp else 0.dp
+                        val last = if (index == txns.lastIndex) 18.dp else 0.dp
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(first, first, last, last))
+                                .background(StitchSurfaceContainerLowest)
+                                .clickable { showTagDialog = tx }
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(tagColor.copy(alpha = 0.12f))
-                                    ) {
-                                        Text(
-                                            text = tx.tagEmoji ?: if (tx.isTagged) "🏷️" else "❓",
-                                            modifier = Modifier.align(Alignment.Center),
-                                            fontSize = 18.sp
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = tx.tagName ?: "Untagged",
-                                            color = StitchOnSurface,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = tx.accountName ?: tx.senderAddress,
-                                            color = StitchOnSurfaceVariant,
-                                            fontSize = 11.sp,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    modifier = Modifier.wrapContentWidth()
-                                ) {
-                                    Text(
-                                        text = "${if (isDebit) "- " else "+ "}${currencyFormat.format(tx.amount)}",
-                                        color = if (isDebit) StitchError else StitchAccentGreen,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    )
-                                    Text(
-                                        text = dateFormat.format(Date(tx.timestamp)),
-                                        color = StitchOnSurfaceVariant,
-                                        fontSize = 9.sp
-                                    )
-                                }
-                            }
+                            ExpenseRow(
+                                tx,
+                                currencyFormat.format(tx.amount),
+                                dateFormat.format(Date(tx.timestamp)),
+                            )
+                            if (index < txns.lastIndex)
+                                HorizontalDivider(
+                                    Modifier.padding(start = 64.dp),
+                                    color = StitchOutlineVariant,
+                                )
                         }
                     }
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -556,15 +266,78 @@ fun TransactionsScreen(
         TransactionDetailsDialog(
             transaction = tx,
             allTags = allTags,
-            onTagSelected = { tagId ->
-                transactionViewModel.tagTransaction(tx.id, tagId)
-            },
-            onDeleteTransaction = {
-                transactionViewModel.deleteTransaction(tx.id)
-            },
-            onDismiss = {
-                showTagDialog = null
-            }
+            onTagSelected = { tagId -> transactionViewModel.tagTransaction(tx.id, tagId) },
+            onDeleteTransaction = { transactionViewModel.deleteTransaction(tx.id) },
+            onDismiss = { showTagDialog = null },
         )
+    }
+}
+
+@Composable
+private fun HistoryChip(label: String, active: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = active,
+        onClick = onClick,
+        label = { Text(label, fontSize = 13.sp) },
+        shape = RoundedCornerShape(16.dp),
+        colors =
+            FilterChipDefaults.filterChipColors(
+                selectedContainerColor = StitchPrimary,
+                selectedLabelColor = StitchOnPrimary,
+                containerColor = StitchSurfaceContainerLowest,
+                labelColor = StitchOnSurfaceVariant,
+            ),
+        border = BorderStroke(1.dp, if (active) StitchPrimary else StitchOutlineVariant),
+    )
+}
+
+@Composable
+private fun ExpenseRow(tx: TransactionWithTag, amount: String, time: String) {
+    val debit = tx.type == "DEBIT"
+    Row(
+        Modifier.fillMaxWidth().padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(40.dp)
+                .background(tagTint(tx.tagColor).copy(alpha = .14f), RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (tx.tagEmoji != null) Text(tx.tagEmoji, fontSize = 18.sp)
+            else
+                Icon(
+                    Icons.AutoMirrored.Outlined.ReceiptLong,
+                    null,
+                    Modifier.size(20.dp),
+                    tint = StitchOnSurfaceVariant,
+                )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                tx.accountName ?: tx.senderAddress,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = 19.sp,
+            )
+            Text(
+                tx.tagName ?: "Untagged",
+                color = StitchOnSurfaceVariant,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                "${if (debit) "−" else "+"}$amount",
+                color = if (debit) StitchOnSurface else StitchAccentGreen,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(time, color = StitchOnSurfaceVariant, fontSize = 11.sp)
+        }
     }
 }
