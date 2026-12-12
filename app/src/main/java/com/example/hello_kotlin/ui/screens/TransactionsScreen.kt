@@ -237,8 +237,8 @@ fun TransactionsScreen(
                         )
                     }
                     itemsIndexed(txns, key = { _, tx -> tx.id }) { index, tx ->
-                        val first = if (index == 0) 18.dp else 0.dp
-                        val last = if (index == txns.lastIndex) 18.dp else 0.dp
+                        val first = if (index == 0) 10.dp else 0.dp
+                        val last = if (index == txns.lastIndex) 10.dp else 0.dp
                         Column(
                             Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(first, first, last, last))
@@ -252,7 +252,7 @@ fun TransactionsScreen(
                             )
                             if (index < txns.lastIndex)
                                 HorizontalDivider(
-                                    Modifier.padding(start = 64.dp),
+                                    Modifier.padding(start = 44.dp),
                                     color = StitchOutlineVariant,
                                 )
                         }
@@ -299,20 +299,7 @@ private fun ExpenseRow(tx: TransactionWithTag, amount: String, time: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            Modifier.size(40.dp)
-                .background(tagTint(tx.tagColor).copy(alpha = .14f), RoundedCornerShape(13.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (tx.tagEmoji != null) Text(tx.tagEmoji, fontSize = 18.sp)
-            else
-                Icon(
-                    Icons.AutoMirrored.Outlined.ReceiptLong,
-                    null,
-                    Modifier.size(20.dp),
-                    tint = StitchOnSurfaceVariant,
-                )
-        }
+        TagIcon(tx.tagEmoji)
         Column(Modifier.weight(1f)) {
             Text(
                 tx.accountName ?: tx.senderAddress,
@@ -322,13 +309,19 @@ private fun ExpenseRow(tx: TransactionWithTag, amount: String, time: String) {
                 overflow = TextOverflow.Ellipsis,
                 lineHeight = 19.sp,
             )
-            Text(
-                tx.tagName ?: "Untagged",
-                color = StitchOnSurfaceVariant,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(7.dp).background(tagTint(tx.tagColor), RoundedCornerShape(2.dp)))
+                Text(
+                    tx.tagName ?: "Untagged",
+                    color = StitchOnSurfaceVariant,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(

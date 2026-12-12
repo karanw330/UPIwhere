@@ -113,12 +113,7 @@ fun TransactionDetailsDialog(
                                 onTagSelected(tag.id)
                                 onDismiss()
                             },
-                            label = {
-                                Text(
-                                    listOfNotNull(tag.emoji, tag.name).joinToString(" "),
-                                    fontSize = 13.sp,
-                                )
-                            },
+                            label = { Text(tag.name, fontSize = 13.sp) },
                             leadingIcon = {
                                 Box(
                                     Modifier.size(9.dp)

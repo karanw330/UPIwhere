@@ -58,10 +58,6 @@ val StitchErrorContainer
 val StitchAccentGreen
     get() = tone(0xFF137147, 0xFF76E3AE)
 
-val HeroInk = Color(0xFF07393D)
-val HeroMint = Color(0xFFA3ECDC)
-val HeroAmber = Color(0xFFFFBC68)
-
 // Shared by the older standalone components.
 val DarkBackground
     get() = StitchBackground

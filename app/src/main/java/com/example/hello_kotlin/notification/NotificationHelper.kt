@@ -60,7 +60,7 @@ object NotificationHelper {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("💸 $formattedAmount debited")
+            .setContentTitle("$formattedAmount debited")
             .setContentText(
                 if (accountName != null) "From: $accountName • Tap to tag this expense"
                 else "From: $senderAddress • Tap to tag this expense"
@@ -94,7 +94,7 @@ object NotificationHelper {
                 context, notificationId * 10 + index, tagIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
-            val label = "${tag.emoji ?: "🏷️"} ${tag.name}"
+            val label = tag.name
             builder.addAction(0, label, tagPendingIntent)
         }
 
@@ -136,11 +136,10 @@ object NotificationHelper {
 
         val notificationId = transactionId.toInt()
         val formattedAmount = currencyFormat.format(amount)
-        val displayEmoji = tagEmoji ?: "🏷️"
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("$displayEmoji $formattedAmount → $tagName")
+            .setContentTitle("$formattedAmount · $tagName")
             .setContentText(
                 if (accountName != null) "Auto-tagged from $accountName"
                 else "Auto-tagged expense"

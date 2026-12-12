@@ -167,7 +167,7 @@ fun ExpensePieChart(
                 if (selectedIndex >= 0 && selectedIndex < tagTotals.size) {
                     val selected = tagTotals[selectedIndex]
                     Text(
-                        text = "${selected.tagEmoji ?: "📦"} ${selected.tagName ?: "Untagged"}",
+                        text = "${selected.tagName ?: "Untagged"}",
                         color = TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -228,7 +228,7 @@ fun ExpensePieChart(
                         ) {}
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "${item.tagEmoji ?: ""} ${item.tagName ?: "Untagged"} ($pct%)",
+                            text = "${item.tagName ?: "Untagged"} ($pct%)",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             maxLines = 1,

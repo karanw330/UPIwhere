@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -84,10 +83,10 @@ fun AutoTagRulesScreen(autoTagViewModel: AutoTagViewModel, tagViewModel: TagView
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                LedgerPanel {
-                    SectionTitle("New auto-tag rule")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTitle("New rule")
                     Text(
-                        "Apply a tag to matching transactions, including past payments.",
+                        "Rules apply to past and future payments.",
                         color = StitchOnSurfaceVariant,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -164,19 +163,9 @@ fun AutoTagRulesScreen(autoTagViewModel: AutoTagViewModel, tagViewModel: TagView
             }
             item {
                 Spacer(Modifier.height(10.dp))
-                SectionTitle("Active rules", rules.size.toString())
-            }
-            if (rules.isEmpty()) {
-                item {
-                    EmptyPanel(
-                        Icons.AutoMirrored.Outlined.Rule,
-                        "No active rules",
-                        "For example, match “Zomato” to tag food orders automatically.",
-                    )
-                }
+                SectionTitle("Active rules", if (rules.isEmpty()) "None" else rules.size.toString())
             }
             itemsIndexed(rules, key = { _, rule -> rule.id }) { _, rule ->
-                val tint = tagTint(rule.tagColor)
                 Surface(
                     Modifier.fillMaxWidth(),
                     color = StitchSurfaceContainerLowest,
@@ -188,13 +177,7 @@ fun AutoTagRulesScreen(autoTagViewModel: AutoTagViewModel, tagViewModel: TagView
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(
-                            Modifier.size(42.dp)
-                                .background(tint.copy(alpha = .16f), RoundedCornerShape(14.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(rule.tagEmoji ?: "🏷️", fontSize = 19.sp)
-                        }
+                        TagIcon(rule.tagEmoji)
                         Column(Modifier.weight(1f)) {
                             Text(
                                 rule.accountKeyword,

@@ -2,7 +2,6 @@ package com.example.hello_kotlin.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -21,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,46 +86,23 @@ fun TagManagerScreen(viewModel: TagViewModel, dashboardViewModel: DashboardViewM
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
             contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
         ) {
             item {
-                SummaryPanel {
-                    Text("Expenses tagged", color = HeroMint, fontSize = 14.sp)
-                    Text(
-                        "$usageRate%",
-                        fontSize = 32.sp,
-                        lineHeight = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = .18f))
-                    ) {
-                        Box(
-                            Modifier.fillMaxWidth(usageRate / 100f)
-                                .fillMaxHeight()
-                                .background(HeroMint, CircleShape)
-                        )
+                Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Tagged", color = StitchOnSurfaceVariant, fontSize = 13.sp)
+                        Text("$usageRate%", fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Text("Top category by spend", color = HeroAmber, fontSize = 12.sp)
-                    Text(
-                        topCategory,
-                        color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("Most spent on", color = StitchOnSurfaceVariant, fontSize = 13.sp)
+                        Text(topCategory, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+                    }
                 }
+                HorizontalDivider(color = StitchOutlineVariant)
             }
-            item {
-                Spacer(Modifier.height(12.dp))
-                SectionTitle("Your tags", "${tags.size} active")
-            }
+            item { SectionTitle("All tags", tags.size.toString()) }
             if (tags.isEmpty()) {
                 item {
                     EmptyPanel(
@@ -141,24 +116,13 @@ fun TagManagerScreen(viewModel: TagViewModel, dashboardViewModel: DashboardViewM
                 val count = counts[tag.id] ?: 0
                 val tint = tagTint(tag.colorHex)
                 var showMenu by remember { mutableStateOf(false) }
-                Surface(
-                    Modifier.fillMaxWidth(),
-                    color = StitchSurfaceContainerLowest,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, StitchOutlineVariant),
-                ) {
+                Column {
                     Row(
-                        Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(
-                            Modifier.size(44.dp)
-                                .background(tint.copy(alpha = .16f), RoundedCornerShape(14.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(tag.emoji ?: "🏷️", fontSize = 20.sp)
-                        }
+                        TagIcon(tag.emoji)
                         Column(Modifier.weight(1f)) {
                             Text(
                                 tag.name,
@@ -260,48 +224,9 @@ fun TagManagerScreen(viewModel: TagViewModel, dashboardViewModel: DashboardViewM
                     )
                 }
 
-                // Emoji Picker
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Choose an icon",
-                        color = StitchOutline,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    val emojiPresets =
-                        listOf(
-                            "🍔",
-                            "🏠",
-                            "🚗",
-                            "🛍️",
-                            "🍿",
-                            "🏥",
-                            "💡",
-                            "✈️",
-                            "💰",
-                            "🎓",
-                            "🎁",
-                            "🏷️",
-                        )
-                    ChoiceRows(8.dp, 8.dp) {
-                        emojiPresets.forEach { emoji ->
-                            val isSelected = tagEmoji == emoji
-                            Box(
-                                modifier =
-                                    Modifier.size(44.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isSelected) StitchPrimary
-                                            else StitchSurfaceContainerLow
-                                        )
-                                        .clickable { tagEmoji = emoji }
-                                        .padding(4.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(text = emoji, fontSize = 18.sp)
-                            }
-                        }
-                    }
+                    Text("Icon", color = StitchOnSurfaceVariant, fontSize = 13.sp)
+                    TagIconPicker(tagEmoji) { tagEmoji = it }
                 }
 
                 // Color Picker
@@ -331,7 +256,7 @@ fun TagManagerScreen(viewModel: TagViewModel, dashboardViewModel: DashboardViewM
                                     .background(previewColor.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = tagEmoji, fontSize = 20.sp)
+                            TagIcon(tagEmoji)
                         }
 
                         Column {

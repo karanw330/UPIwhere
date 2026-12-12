@@ -34,7 +34,7 @@ class PassbookReminderReceiver : BroadcastReceiver() {
         
         val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("📋 Time to upload your Passbook!")
+            .setContentTitle("Monthly statement reminder")
             .setContentText("Keep your expense records up to date. Upload your bank statement PDF now.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

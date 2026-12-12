@@ -70,10 +70,7 @@ fun TransactionItem(
                     .background(tagColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = transaction.tagEmoji ?: if (transaction.isTagged) "🏷️" else "❓",
-                    fontSize = 18.sp
-                )
+                TagIcon(transaction.tagEmoji)
             }
 
             Spacer(modifier = Modifier.width(12.dp))

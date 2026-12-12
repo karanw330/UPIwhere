@@ -142,7 +142,7 @@ fun DashboardScreen(
                 MonthMenu(month, viewModel::selectMonth)
             }
             PeriodTabs(period, viewModel::selectPeriod)
-            SummaryPanel {
+            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 val label =
                     when (period) {
                         "Year" -> "Total spent in ${month.year}"
@@ -156,23 +156,28 @@ fun DashboardScreen(
                         else ->
                             "Total spent in ${month.format(DateTimeFormatter.ofPattern("MMMM"))}"
                     }
-                Text(label, color = HeroMint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    label,
+                    color = StitchOnSurfaceVariant,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
                 val amount = currency.format(total)
                 Text(
                     amount,
-                    color = Color.White,
-                    fontSize = if (amount.length > 12) 29.sp else 36.sp,
+                    color = StitchOnSurface,
+                    fontSize = if (amount.length > 12) 31.sp else 40.sp,
                     lineHeight = 44.sp,
                     letterSpacing = (-1).sp,
                     fontWeight = FontWeight.Bold,
                 )
                 top?.let { expense ->
                     Spacer(Modifier.height(18.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = .2f))
+                    HorizontalDivider(color = StitchOutlineVariant)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         "Largest expense",
-                        color = HeroAmber,
+                        color = StitchOnSurfaceVariant,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -184,16 +189,16 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            expense.tagName ?: expense.accountName ?: expense.senderAddress,
+                            expense.accountName ?: expense.tagName ?: expense.senderAddress,
                             Modifier.weight(1f),
-                            color = Color.White,
+                            color = StitchOnSurface,
                             fontWeight = FontWeight.Medium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             currency.format(expense.amount),
-                            color = Color.White,
+                            color = StitchOnSurface,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -274,9 +279,7 @@ private fun SpendingTrend(
             else month.format(DateTimeFormatter.ofPattern("MMM yyyy")),
         )
         Text(
-            if (active == null)
-                (if (period == "Month") "Swipe for more days or tap a bar"
-                else "Tap a bar to see the amount")
+            if (active == null) "Peak  ·  ${currency.format(peak)}"
             else "${active.date}  ·  ${currency.format(active.amount)}",
             color = if (active == null) StitchOnSurfaceVariant else StitchPrimary,
             fontWeight = FontWeight.Medium,
@@ -421,7 +424,7 @@ private fun CategoryBreakdown(items: List<TagTotal>, total: Double, currency: Nu
                 ) {
                     Box(Modifier.size(10.dp).background(tint, CircleShape))
                     Text(
-                        listOfNotNull(item.tagEmoji, item.tagName ?: "Untagged").joinToString(" "),
+                        item.tagName ?: "Untagged",
                         Modifier.weight(1f),
                         fontSize = 14.sp,
                         maxLines = 2,

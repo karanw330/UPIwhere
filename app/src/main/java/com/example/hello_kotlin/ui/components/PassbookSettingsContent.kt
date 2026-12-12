@@ -289,7 +289,7 @@ fun PassbookSettingsContent(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Text(text = "⚠️", fontSize = 18.sp)
+                            Icon(Icons.Default.Warning, null, tint = StitchSecondary)
                             Column {
                                 Text(
                                     text = "Possible gap (${gapInfo.second} days)",
