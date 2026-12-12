@@ -1,6 +1,7 @@
 package com.example.hello_kotlin.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -83,6 +87,38 @@ fun LedgerPanel(content: @Composable ColumnScope.() -> Unit) {
         HorizontalDivider(color = StitchOutlineVariant)
         Spacer(Modifier.height(2.dp))
         content()
+    }
+}
+
+@Composable
+fun SummaryPanel(content: @Composable ColumnScope.() -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(HeroInk, Color(0xFF095758))))
+    ) {
+        // Fine curved lines inspired by the engraving on a banknote.
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            repeat(18) { i ->
+                val shift = i * w * 0.016f
+                val curve =
+                    Path().apply {
+                        moveTo(w * .58f + shift, -h * .1f)
+                        cubicTo(
+                            w * .82f + shift,
+                            h * .12f,
+                            w * .55f + shift,
+                            h * .42f,
+                            w * 1.05f,
+                            h * .64f - shift * .45f,
+                        )
+                    }
+                drawPath(curve, HeroMint.copy(alpha = .16f), style = Stroke(.8.dp.toPx()))
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(20.dp), content = content)
     }
 }
 
